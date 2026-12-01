@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>lomeloShop</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+    <!-- Главная страница -->
+    <div id="homePage" class="page active">
+        <header class="header">
+            <div class="logo">
+                <span class="logo-icon">🛍️</span>
+                <h1 class="logo-text">lomeloShop</h1>
+            </div>
+            <p class="subtitle">Магазин Telegram аккаунтов</p>
+        </header>
+
+        <div class="container">
+            <div class="menu-grid">
+                <button class="menu-card" onclick="navigateTo('shop')">
+                    <div class="menu-icon">🛒</div>
+                    <div class="menu-title">Магазин</div>
+                    <div class="menu-desc">Каталог товаров</div>
+                </button>
+
+                <button class="menu-card" onclick="navigateTo('profile')">
+                    <div class="menu-icon">👛</div>
+                    <div class="menu-title">Профиль</div>
+                    <div class="menu-desc">Баланс и покупки</div>
+                </button>
+
+                <button class="menu-card" onclick="navigateTo('info')">
+                    <div class="menu-icon">🧩</div>
+                    <div class="menu-title">Информация</div>
+                    <div class="menu-desc">Правила и FAQ</div>
+                </button>
+
+                <button class="menu-card" onclick="navigateTo('support')">
+                    <div class="menu-icon">💬</div>
+                    <div class="menu-title">Поддержка</div>
+                    <div class="menu-desc">Связаться с нами</div>
+                </button>
+            </div>
+
+            <div class="info-box">
+                <p>💬 <strong>Нашли ошибку или возникли вопросы?</strong><br>
+                <a href="#" onclick="navigateTo('support'); return false;">Сообщите нам!</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Страница магазина -->
+    <div id="shopPage" class="page">
+        <div class="page-header">
+            <button class="back-btn" onclick="navigateTo('home')">← Назад</button>
+            <h2>Магазин</h2>
+        </div>
+        <div class="container">
+            <div id="categoriesList" class="categories-list"></div>
+        </div>
+    </div>
+
+    <!-- Страница профиля -->
+    <div id="profilePage" class="page">
+        <div class="page-header">
+            <button class="back-btn" onclick="navigateTo('home')">← Назад</button>
+            <h2>Профиль</h2>
+        </div>
+        <div class="container">
+            <div class="profile-card">
+                <img id="userAvatar" class="profile-avatar-img" src="" alt="Avatar" onerror="this.style.display='none'; document.getElementById('avatarPlaceholder').style.display='flex'">
+                <div class="profile-avatar" id="avatarPlaceholder">👤</div>
+                <div class="profile-info">
+                    <div class="profile-name" id="userName">Загрузка...</div>
+                    <div class="profile-id">
+                        <span id="userId">ID: ...</span>
+                        <span class="profile-separator">/</span>
+                        <span id="userUsername">@username</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="balance-card">
+                <div class="balance-label">Баланс</div>
+                <div class="balance-amount" id="userBalance">0₽</div>
+                <button class="btn-primary" onclick="topUpBalance()">Пополнить баланс</button>
+            </div>
+
+            <button class="btn-secondary" onclick="navigateTo('referral')">
+                💰 Реферальная система
+            </button>
+
+            <div class="section">
+                <h3>Мои покупки</h3>
+                <div id="purchasesList" class="purchases-list">
+                    <p class="empty-state">У вас пока нет покупок</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Страница поддержки -->
+    <div id="supportPage" class="page">
+        <div class="page-header">
+            <button class="back-btn" onclick="navigateTo('home')">← Назад</button>
+            <h2>Поддержка</h2>
+        </div>
+        <div class="container">
+            <div class="support-tabs">
+                <button class="tab-btn active" onclick="switchTab('create')">Новое обращение</button>
+                <button class="tab-btn" onclick="switchTab('list')">Мои обращения</button>
+            </div>
+
+            <!-- Создание обращения -->
+            <div id="createTicket" class="tab-content active">
+                <div class="form-card">
+                    <div class="form-group">
+                        <label>Тема обращения</label>
+                        <input type="text" id="ticketSubject" class="form-input" placeholder="Кратко опишите проблему" maxlength="100">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Описание</label>
+                        <textarea id="ticketMessage" class="form-textarea" placeholder="Подробно опишите вашу проблему или вопрос..." rows="6"></textarea>
+                    </div>
+
+                    <button class="btn-primary btn-large" onclick="submitTicket()">
+                        📨 Отправить обращение
+                    </button>
+                </div>
+            </div>
+
+            <!-- Список обращений -->
+            <div id="listTickets" class="tab-content">
+                <div id="ticketsList" class="tickets-list">
+                    <p class="empty-state">У вас пока нет обращений</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Просмотр обращения -->
+    <div id="ticketViewPage" class="page">
+        <div class="page-header">
+            <button class="back-btn" onclick="navigateTo('support')">← Назад</button>
+            <h2>Обращение #<span id="ticketViewId"></span></h2>
+        </div>
+        <div class="container">
+            <div class="ticket-view">
+                <div class="ticket-header">
+                    <h3 id="ticketViewSubject"></h3>
+                    <span class="ticket-status" id="ticketViewStatus"></span>
+                </div>
+                
+                <div class="ticket-messages" id="ticketMessages">
+                    <!-- Сообщения будут добавлены динамически -->
+                </div>
+
+                <div class="ticket-reply">
+                    <textarea id="ticketReplyText" class="form-textarea" placeholder="Написать ответ..." rows="4"></textarea>
+                    <button class="btn-primary" onclick="sendTicketReply()">Отправить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Страница пополнения баланса -->
+    <div id="topupPage" class="page">
+        <div class="page-header">
+            <button class="back-btn" onclick="navigateTo('profile')">← Назад</button>
+            <h2>Пополнение баланса</h2>
+        </div>
+        <div class="container">
+            <div class="form-card">
+                <div class="form-group">
+                    <label>Сумма пополнения (₽)</label>
+                    <input type="number" id="topupAmount" class="form-input" placeholder="Введите сумму" min="1" max="100000">
+                </div>
+
+                <div class="quick-amounts">
+                    <button class="amount-chip" onclick="setTopupAmount(100)">100₽</button>
+                    <button class="amount-chip" onclick="setTopupAmount(500)">500₽</button>
+                    <button class="amount-chip" onclick="setTopupAmount(1000)">1000₽</button>
+                    <button class="amount-chip" onclick="setTopupAmount(5000)">5000₽</button>
+                </div>
+            </div>
+
+            <div class="payment-methods">
+                <h3>Способ оплаты</h3>
+                
+                <div class="payment-option" data-method="stars" onclick="selectTopupMethod('stars')">
+                    <div class="payment-content">
+                        <div class="payment-icon">⭐</div>
+                        <div>
+                            <div class="payment-name">Telegram Stars</div>
+                            <div class="payment-hint">Быстрая оплата</div>
+                        </div>
+                    </div>
+                    <div class="payment-radio"></div>
+                </div>
+
+                <div class="payment-option" data-method="send" onclick="selectTopupMethod('send')">
+                    <div class="payment-content">
+                        <div class="payment-icon">💸</div>
+                        <div>
+                            <div class="payment-name">@send (CryptoBot)</div>
+                            <div class="payment-hint">USDT переводом</div>
+                        </div>
+                    </div>
+                    <div class="payment-radio"></div>
+                </div>
+
+                <div class="payment-option" data-method="card" onclick="selectTopupMethod('card')">
+                    <div class="payment-content">
+                        <div class="payment-icon">💳</div>
+                        <div>
+                            <div class="payment-name">СБП (Т-Банк / ВТБ)</div>
+                            <div class="payment-hint">По номеру телефона</div>
+                        </div>
+                    </div>
+                    <div class="payment-radio"></div>
+                </div>
+            </div>
+
+            <button class="btn-primary btn-large" id="topupBtn" disabled onclick="processTopup()">
+                Выберите способ оплаты
+            </button>
+        </div>
+    </div>
+
+    <!-- Страница реферальной системы -->
+    <div id="referralPage" class="page">
+        <div class="page-header">
+            <button class="back-btn" onclick="navigateTo('profile')">← Назад</button>
+            <h2>Реферальная система</h2>
+        </div>
+        <div class="container">
+            <div class="referral-card">
+                <h3>Ваша реферальная ссылка</h3>
+                <div class="referral-link-box copyable" onclick="copyText(getReferralLink())">
+                    <span id="refLink">https://t.me/bot?start=ref123456</span>
+                    <span class="copy-icon">📋</span>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-value" id="refCount">0</div>
+                    <div class="stat-label">Рефералов</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">💰</div>
+                    <div class="stat-value" id="refEarnings">0₽</div>
+                    <div class="stat-label">Заработано</div>
+                </div>
+            </div>
+
+            <div class="info-tooltip">
+                <button class="tooltip-btn" onclick="toggleTooltip()">
+                    ℹ️ Как это работает?
+                </button>
+                <div class="tooltip-content" id="refTooltip">
+                    <h4>Что такое реферальная система?</h4>
+                    <p>Приглашайте друзей в магазин и получайте <strong>20% от каждой их покупки</strong>!</p>
+                    <ul>
+                        <li>Поделитесь своей уникальной ссылкой</li>
+                        <li>Когда друг совершит покупку, вы получите 20% на баланс</li>
+                        <li>Деньги зачисляются автоматически</li>
+                        <li>Нет ограничений по количеству рефералов</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Страница информации -->
+    <div id="infoPage" class="page">
+        <div class="page-header">
+            <button class="back-btn" onclick="navigateTo('home')">← Назад</button>
+            <h2>Информация</h2>
+        </div>
+        <div class="container">
+            <div class="info-section">
+                <button class="accordion-btn" onclick="toggleAccordion(this)">
+                    <span>📋 Правила магазина</span>
+                    <span class="accordion-icon">▼</span>
+                </button>
+                <div class="accordion-content">
+                    <h4>1. ОБЩИЕ ПОЛОЖЕНИЯ</h4>
+                    <p><strong>1.1.</strong> После покупки аккаунта вся физическая и юридическая ответственность за дальнейшее использование аккаунта и совершаемые на нём действия переходит к покупателю.</p>
+                    
+                    <p><strong>1.2.</strong> Магазин не несёт ответственности за действия третьих лиц. Если покупатель передал аккаунт другому человеку, гарантия на последствия таких действий не распространяется.</p>
+                    
+                    <p><strong>1.3.</strong> Покупатель обязан самостоятельно соблюдать правила и требования Telegram. Нарушение правил Telegram, повлекшее ограничение, блокировку, заморозку или удаление аккаунта, не является автоматически основанием для замены.</p>
+                    
+                    <p><strong>1.4.</strong> На приобретаемом аккаунте могут присутствовать ограничения или особенности, в том числе Spam Block и другие ограничения Telegram.</p>
+                    
+                    <p><strong>1.5.</strong> Не храните на приобретённом аккаунте важную или ценную информацию, документы, переписки, доступы к другим сервисам и другие данные, потеря которых может привести к ущербу. Также магазин не несёт ответственность за утерю важных материалов/ценностей/информации/документов.</p>
+                    
+                    <p><strong>1.6.</strong> После входа в приобретённый аккаунт возврат средств не возможен. Перед входом убедитесь, что ознакомились со всеми условиями.</p>
+                    
+                    <p><strong>1.7.</strong> Покупая аккаунт покупатель автоматически соглашается с правилами покупки.</p>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <button class="accordion-btn" onclick="toggleAccordion(this)">
+                    <span>⚖️ Политика возвратов</span>
+                    <span class="accordion-icon">▼</span>
+                </button>
+                <div class="accordion-content">
+                    <p><strong>Гарантия действует на момент покупки.</strong></p>
+                    
+                    <p><strong>2.1.</strong> Гарантия распространяется только на проблемы, возникшие по причине, за которую отвечает магазин, и в пределах установленного гарантийного срока.</p>
+                    
+                    <p><strong>2.2.</strong> По истечении гарантийного срока магазин не несёт ответственности за дальнейшую работоспособность аккаунта. Если после окончания гарантии аккаунт был заблокирован, заморожен, удалён, потерял доступ или с ним произошла иная проблема — замена или возврат средств после окончания гарантии не предоставляются.</p>
+                    
+                    <p><strong>2.3.</strong> Сам факт блокировки, заморозки или удаления аккаунта не является безусловным основанием для замены. При рассмотрении заявки магазин учитывает обстоятельства, время возникновения проблемы и действия, совершённые покупателем на аккаунте.</p>
+                    
+                    <p><strong>2.4.</strong> Если после успешной замены новый аккаунт снова окажется проблемным по причине, покрываемой гарантией, покупатель вправе повторно обратиться за заменой в рамках условий гарантии.</p>
+                    
+                    <p><strong>2.5.</strong> Замена осуществляется на новый аккаунт соответствующего товара. При успешном рассмотрении заявки новый аккаунт предоставляется покупателю.</p>
+                    
+                    <p><strong>2.6.</strong> Покупая аккаунт покупатель автоматически соглашается с правилами гарантии.</p>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <button class="accordion-btn" onclick="openExternal('https://telegra.ph/Politika-konfidencialnosti-10-14-100')">
+                    <span>🔐 Политика конфиденциальности</span>
+                    <span class="accordion-icon">🔗</span>
+                </button>
+            </div>
+
+            <div class="info-section">
+                <button class="accordion-btn" onclick="openExternal('https://telegra.ph/Polzovatelskoe-soglashenie-10-14-71')">
+                    <span>📄 Пользовательское соглашение</span>
+                    <span class="accordion-icon">🔗</span>
+                </button>
+            </div>
+
+            <div class="info-section">
+                <button class="accordion-btn" onclick="toggleAccordion(this)">
+                    <span>❓ FAQ</span>
+                    <span class="accordion-icon">▼</span>
+                </button>
+                <div class="accordion-content">
+                    <p><strong>Как купить аккаунт?</strong><br>
+                    Выберите товар в магазине → Оплатите удобным способом → Получите данные</p>
+                    
+                    <p><strong>Какая гарантия?</strong><br>
+                    Гарантия действует на момент покупки. Срок указан в описании товара.</p>
+                    
+                    <p><strong>Как получить код?</strong><br>
+                    Код выдается автоматически после оплаты в боте</p>
+                    
+                    <p><strong>Можно ли вернуть аккаунт?</strong><br>
+                    После входа в аккаунт возврат невозможен. Перед входом ознакомьтесь с правилами.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Страница оплаты -->
+    <div id="paymentPage" class="page">
+        <div class="page-header">
+            <button class="back-btn" onclick="navigateTo('shop')">← Назад</button>
+            <h2>Оплата</h2>
+        </div>
+        <div class="container">
+            <div class="order-summary">
+                <h3>Ваш заказ</h3>
+                <div class="product-card">
+                    <div class="product-icon">📦</div>
+                    <div class="product-info">
+                        <div class="product-name" id="payProductName">Товар</div>
+                        <div class="product-desc" id="payProductDesc">Описание</div>
+                    </div>
+                </div>
+                <div class="price-row total">
+                    <span>Итого:</span>
+                    <span class="price" id="payTotalPrice">0₽</span>
+                </div>
+            </div>
+
+            <div class="payment-methods">
+                <h3>Способ оплаты</h3>
+                
+                <div class="payment-option" data-method="stars" onclick="selectPaymentMethod('stars')">
+                    <div class="payment-content">
+                        <div class="payment-icon">⭐</div>
+                        <div>
+                            <div class="payment-name">Telegram Stars</div>
+                            <div class="payment-hint">Быстрая оплата</div>
+                        </div>
+                    </div>
+                    <div class="payment-radio"></div>
+                </div>
+
+                <div class="payment-option" data-method="send" onclick="selectPaymentMethod('send')">
+                    <div class="payment-content">
+                        <div class="payment-icon">💸</div>
+                        <div>
+                            <div class="payment-name">@send (CryptoBot)</div>
+                            <div class="payment-hint">USDT переводом</div>
+                        </div>
+                    </div>
+                    <div class="payment-radio"></div>
+                </div>
+
+                <div class="payment-option" data-method="card" onclick="selectPaymentMethod('card')">
+                    <div class="payment-content">
+                        <div class="payment-icon">💳</div>
+                        <div>
+                            <div class="payment-name">СБП (Т-Банк / ВТБ)</div>
+                            <div class="payment-hint">По номеру телефона</div>
+                        </div>
+                    </div>
+                    <div class="payment-radio"></div>
+                </div>
+            </div>
+
+            <button class="btn-primary btn-large" id="payBtn" disabled onclick="processPayment()">
+                Выберите способ оплаты
+            </button>
+        </div>
+    </div>
+
+    <!-- Модальное окно СБП - Шаг 1: Выбор банка -->
+    <div id="sbpModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Оплата через СБП</h3>
+                <button class="modal-close" onclick="closeModal('sbpModal')">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Ваше имя (с которого переводите)</label>
+                    <input type="text" id="sbpUserName" class="form-input" placeholder="Иван Иванов">
+                </div>
+
+                <div class="form-group">
+                    <label>Выберите банк для перевода</label>
+                    <div class="bank-select">
+                        <label class="bank-option">
+                            <input type="radio" name="bank" value="tbank" checked>
+                            <div class="bank-card">
+                                <div class="bank-name">Т-Банк</div>
+                                <div class="bank-phone">+7 953 432-65-84</div>
+                            </div>
+                        </label>
+                        <label class="bank-option">
+                            <input type="radio" name="bank" value="vtb">
+                            <div class="bank-card">
+                                <div class="bank-name">ВТБ</div>
+                                <div class="bank-phone">+7 953 432-65-84</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Комментарий к переводу</label>
+                    <select id="sbpComment" class="form-select">
+                        <option value="">Выберите комментарий</option>
+                        <option value="за такси">за такси</option>
+                        <option value="на кофе">на кофе</option>
+                        <option value="долг">долг</option>
+                        <option value="подарок">подарок</option>
+                    </select>
+                </div>
+
+                <div class="detail-row">
+                    <span class="detail-label">Сумма:</span>
+                    <span class="detail-value" id="sbpAmount">0₽</span>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-secondary" onclick="closeModal('sbpModal')">Отмена</button>
+                    <button class="btn-primary" onclick="sbpNext()">Далее</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно СБП - Шаг 2: Загрузка чека -->
+    <div id="sbpReceiptModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Подтверждение оплаты</h3>
+            </div>
+            <div class="modal-body">
+                <div class="payment-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Имя:</span>
+                        <span class="detail-value" id="confirmName"></span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Банк:</span>
+                        <span class="detail-value" id="confirmBank"></span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Комментарий:</span>
+                        <span class="detail-value" id="confirmComment"></span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Сумма:</span>
+                        <span class="detail-value" id="confirmAmount"></span>
+                    </div>
+                </div>
+
+                <div class="alert alert-info">
+                    <strong>📸 Загрузите подтверждение</strong><br>
+                    Скриншот или PDF чека об оплате
+                </div>
+
+                <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                    <div class="upload-icon">📄</div>
+                    <div class="upload-text">Нажмите для выбора файла</div>
+                    <div class="upload-hint">JPG, PNG или PDF</div>
+                    <input type="file" id="fileInput" accept="image/*,.pdf" style="display:none" onchange="handleFileSelect(event)">
+                </div>
+
+                <div id="filePreview" class="file-preview" style="display:none">
+                    <div class="file-info">
+                        <span class="file-icon">✓</span>
+                        <span class="file-name" id="fileName"></span>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-secondary" onclick="sbpBack()">Назад</button>
+                    <button class="btn-primary" id="sbpConfirmBtn" disabled onclick="confirmSbpPayment()">
+                        ✓ Я оплатил
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно успеха -->
+    <div id="successModal" class="modal">
+        <div class="modal-content success">
+            <div class="success-icon">✓</div>
+            <h3>Оплата успешна!</h3>
+            <p id="successMessage">Ваш заказ обрабатывается</p>
+            <button class="btn-primary" onclick="closeSuccessModal()">Отлично</button>
+        </div>
+    </div>
+
+    <!-- Лоадер -->
+    <div id="loader" class="loader-overlay">
+        <div class="loader"></div>
+        <p>Обработка платежа...</p>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
